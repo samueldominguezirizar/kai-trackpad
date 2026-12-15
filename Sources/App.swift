@@ -341,7 +341,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
 
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: tr("Acerca de KAI Trackpad"),
-                        action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+                        action: #selector(showAbout), keyEquivalent: "")
         appMenu.addItem(.separator())
         let configure = NSMenuItem(title: tr("Configurar gestos…"), action: #selector(openSettings), keyEquivalent: ",")
         configure.target = self
@@ -384,6 +384,25 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         let controller = Onboarding(app: self)
         onboarding = controller
         controller.show()
+    }
+
+    /// Panel «Acerca de» con el autor y el repo, en vez del genérico de AppKit.
+    @objc func showAbout() {
+        let name = NSMutableAttributedString(string: "Samuel Domínguez Irizar\n", attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
+            .foregroundColor: NSColor.labelColor
+        ])
+        name.append(NSAttributedString(string: "github.com/samueldominguezirizar\n", attributes: [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .link: URL(string: "https://github.com/samueldominguezirizar")!
+        ]))
+        name.append(NSAttributedString(string: "MIT · sin cuenta, sin telemetría", attributes: [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: NSColor.tertiaryLabelColor
+        ]))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: name])
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc func openSettings() {

@@ -4,9 +4,10 @@
 
 **One-finger edge gestures for the Mac trackpad.** Swipe along an edge and you get brightness, volume, track skipping, spaces, desktop or play/pause — without leaving the keyboard or reaching for a mouse.
 
+It is free, MIT-licensed, and built to be read: no account, no telemetry, no dependencies, and about 1,500 lines split into six files. If something gets in your way, you can fix it and send it back.
+
 <p align="center"><img src="docs/board.webp" width="760" alt="KAI Trackpad design board"></p>
 
-<p align="center"><sub>The original design board, drawn in Spanish before the app was translated.</sub></p>
 
 <p align="center"><img src="docs/demo.gif" width="380" alt="The HUD showing volume, brightness and a track change"></p>
 
@@ -43,7 +44,7 @@ The interface is in **English and Spanish** and follows the language of your Mac
 
 ## Install
 
-Download `KAI-Trackpad-1.2.1.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
+Download `KAI-Trackpad-1.2.2.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
 
 The app is signed locally, not with a Developer ID, so the first launch is blocked: right-click the app in Finder and choose **Open**, or run
 
@@ -132,28 +133,23 @@ Fourteen checks over the detection geometry, the thresholds and the action table
 - Haptic feedback when a discrete action fires.
 - Multi-display brightness.
 
-## Contributing
+## Hacking on it
 
-Issues and pull requests are welcome. Keep the code style of the surrounding files, run `./test.sh` before opening a PR, and describe the macOS version you tested on — this project touches private APIs, so the version matters.
+The app has no dependencies and no build system beyond `build.sh`. Everything you might want to change lives in one obvious place:
+
+- **A new action** — one case in `Action` (`Sources/Model.swift`), one branch in `perform` (`Sources/App.swift`), one line in `Sources/Localization.swift`. The picker and the map pick it up on their own.
+- **Zone geometry** — `Zone.rect` returns fractions of the trackpad, and `Zone.at(x, y, dx, dy, threshold)` is a pure function, so the tests cover it without hardware.
+- **A new language** — copy `Sources/Localization.swift` and add the dictionary. The Spanish literals are the keys, which is why preferences survived the translation.
+- **The HUD** — `Sources/HUD.swift` is one panel, one label and one bar.
+
+Issues and pull requests are welcome: no CLA, no committee. Keep the style of the surrounding files, run `./test.sh` before opening one, and say which macOS version you tested on — this project touches private APIs, so the version matters.
+
+## Credits
+
+Built and maintained by **Samuel Domínguez Irizar** — [@samueldominguezirizar](https://github.com/samueldominguezirizar). It started as a tool for his own Mac and is published in case it is useful on yours.
+
+No company, no funding, no telemetry. If it saves you a keyboard shortcut, the best thanks is a bug report or a pull request.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
----
-
-## En español
-
-**Gestos de un dedo en los bordes del trackpad** para brillo, volumen, pistas, escritorios, mostrar escritorio y reproducir/pausar, sin atajos de teclado ni gestos de tres dedos.
-
-```sh
-git clone https://github.com/samueldominguezirizar/kai-trackpad.git
-cd kai-trackpad
-./build.sh
-```
-
-Se instala en `/Applications`, aparece en Launchpad, Spotlight y el Dock, y vive en la barra de menú. También hay un zip en la última release con binario universal (Apple silicon e Intel). Para los gestos de medios y escritorios hay que darle **Accesibilidad** en Ajustes del sistema; cada recompilación invalida ese permiso y hay que volver a autorizarla. Brillo y volumen funcionan sin permiso.
-
-La interfaz está en español y en inglés, siguiendo el idioma del Mac, con un mapa en vivo del trackpad, sensibilidad independiente por zona y un HUD que aparece sobre el Dock mientras se ajusta el nivel.
-
-Usa dos frameworks privados de macOS, así que no puede publicarse en la App Store y puede romperse con una actualización del sistema. `./test.sh` ejecuta las pruebas de la geometría de detección.

@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.2 — 2026-12-15
 
+- English design board, redrawn from the original mockup and corrected against the shipped window (660 × 843).
+- "About KAI Trackpad" now credits the author and links to the repository instead of showing AppKit's generic panel.
+- README: a Hacking on it section that says where to touch the code for a new action, a new zone, a new language or the HUD, and a Credits section.
+- The README is now English only; the app itself stays in English and Spanish.
 - `build.sh` uses a local code-signing certificate when one is available, so the Accessibility permission survives rebuilds instead of being tied to a throwaway ad-hoc hash.
 - `scripts/local-cert.sh` creates that certificate in one command.
 
