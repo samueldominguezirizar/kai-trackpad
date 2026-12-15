@@ -10,12 +10,23 @@ dest="/Applications/$app"
 install_app=1
 [[ "${1:-}" == "--no-install" ]] && install_app=0
 
+# Compilar siempre desde cero: evita restos de compilaciones anteriores.
+rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-xcrun clang -fblocks -Wall -Wextra -Wno-unused-parameter -c Sources/Device.c -o "$app/Contents/Device.o"
-xcrun swiftc -swift-version 5 -O -import-objc-header Sources/Device.h Sources/*.swift \
-  "$app/Contents/Device.o" -framework CoreGraphics -framework CoreAudio \
-  -o "$app/Contents/MacOS/KAI Trackpad"
-rm "$app/Contents/Device.o"
+
+# Binario universal: Apple silicon e Intel.
+slices=()
+for arch in arm64 x86_64; do
+  xcrun clang -target "$arch-apple-macos13.0" -fblocks -Wall -Wextra -Wno-unused-parameter \
+    -c Sources/Device.c -o "$app/Contents/Device-$arch.o"
+  xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos13.0" \
+    -import-objc-header Sources/Device.h Sources/*.swift "$app/Contents/Device-$arch.o" \
+    -framework CoreGraphics -framework CoreAudio -o "$app/Contents/KAI-$arch"
+  slices+=("$app/Contents/KAI-$arch")
+  rm "$app/Contents/Device-$arch.o"
+done
+xcrun lipo -create -output "$app/Contents/MacOS/KAI Trackpad" "${slices[@]}"
+rm -f "${slices[@]}"
 
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cat > "$app/Contents/Info.plist" <<'PLIST'
@@ -28,8 +39,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>KAI Trackpad</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>1.2.0</string>
-<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>1.2.1</string>
+<key>CFBundleShortVersionString</key><string>1.2.1</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
@@ -39,13 +50,16 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 PLIST
 
 # iCloud/Finder may leave metadata that breaks codesign.
+signed=0
 for attempt in 1 2 3; do
   xattr -cr "$app" 2>/dev/null || true
   if codesign --force --sign - "$app"; then
     codesign --verify --strict "$app"
+    signed=1
     break
   fi
 done
+(( signed )) || { echo "No se pudo firmar $app" >&2; exit 1; }
 
 if (( install_app )); then
   pkill -f "/Applications/KAI Trackpad.app/Contents/MacOS" 2>/dev/null || true

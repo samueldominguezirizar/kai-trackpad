@@ -68,7 +68,7 @@ final class ZoneRow: NSView {
         name.translatesAutoresizingMaskIntoConstraints = false
         addSubview(name)
 
-        popup.addItems(withTitles: Action.allCases.map(\.rawValue))
+        popup.addItems(withTitles: Action.allCases.map(\.displayName))
         popup.font = .systemFont(ofSize: 13)
         popup.controlSize = .regular
         popup.translatesAutoresizingMaskIntoConstraints = false
@@ -212,13 +212,13 @@ final class SettingsController: NSObject, NSWindowDelegate {
         title.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(title)
 
-        let subtitle = NSTextField(labelWithString: "Gestos de un dedo en el trackpad")
+        let subtitle = NSTextField(labelWithString: tr("Gestos de un dedo en el trackpad"))
         subtitle.font = .systemFont(ofSize: 12)
         subtitle.textColor = Ink.secondary
         subtitle.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(subtitle)
 
-        let stateLabel = NSTextField(labelWithString: "Gestos activos")
+        let stateLabel = NSTextField(labelWithString: tr("Gestos activos"))
         stateLabel.font = .systemFont(ofSize: 12)
         stateLabel.textColor = Ink.secondary
         stateLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -228,7 +228,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         toggle.state = app.paused ? .off : .on
         toggle.target = self
         toggle.action = #selector(changeEnabled(_:))
-        toggle.setAccessibilityLabel("Activar gestos")
+        toggle.setAccessibilityLabel(tr("Activar gestos"))
         toggle.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(toggle)
         enabledSwitch = toggle
@@ -274,8 +274,8 @@ final class SettingsController: NSObject, NSWindowDelegate {
 
     private func mapCard() -> NSView {
         let card = CardView()
-        let title = heading("MAPA DEL TRACKPAD")
-        let note = hint("la zona que se enciende es la que va a disparar")
+        let title = heading(tr("MAPA DEL TRACKPAD"))
+        let note = hint(tr("la zona que se enciende es la que va a disparar"))
         card.addSubview(title)
         card.addSubview(note)
 
@@ -354,8 +354,8 @@ final class SettingsController: NSObject, NSWindowDelegate {
 
     private func gesturesCard() -> NSView {
         let card = CardView()
-        let title = heading("GESTO Y SENSIBILIDAD")
-        let note = hint("hacia la derecha = más sensible")
+        let title = heading(tr("GESTO Y SENSIBILIDAD"))
+        let note = hint(tr("hacia la derecha = más sensible"))
         card.addSubview(title)
         card.addSubview(note)
 
@@ -374,7 +374,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
             row.slider.tag = index
             row.slider.target = self
             row.slider.action = #selector(changeSensitivity(_:))
-            row.slider.setAccessibilityLabel("Sensibilidad: " + zone.rawValue)
+            row.slider.setAccessibilityLabel(tr("Sensibilidad") + ": " + zone.displayName)
             row.showsSeparator = index < Zone.allCases.count - 1
             stack.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -414,7 +414,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         card.addSubview(label)
         accessLabel = label
 
-        let button = NSButton(title: "Abrir Ajustes del sistema", target: self, action: #selector(openAccessibility))
+        let button = NSButton(title: tr("Abrir Ajustes del sistema"), target: self, action: #selector(openAccessibility))
         button.bezelStyle = .rounded
         button.controlSize = .small
         button.font = .systemFont(ofSize: 12)
@@ -438,9 +438,9 @@ final class SettingsController: NSObject, NSWindowDelegate {
     private func footerRow() -> NSView {
         let view = NSView()
 
-        let reset = NSButton(title: "Restablecer valores", target: self, action: #selector(resetDefaults))
+        let reset = NSButton(title: tr("Restablecer valores"), target: self, action: #selector(resetDefaults))
         reset.isBordered = false
-        reset.attributedTitle = NSAttributedString(string: "Restablecer valores", attributes: [
+        reset.attributedTitle = NSAttributedString(string: tr("Restablecer valores"), attributes: [
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: Ink.tertiary
         ])
@@ -477,7 +477,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
         enabledSwitch?.state = app.paused ? .off : .on
         for zone in Zone.allCases {
             let action = app.action(for: zone)
-            rows[zone]?.popup.selectItem(withTitle: action.rawValue)
+            rows[zone]?.popup.selectItem(at: Action.allCases.firstIndex(of: action) ?? 0)
             rows[zone]?.slider.doubleValue = app.sensitivity(for: zone)
             rows[zone]?.slider.toolTip = action.hint
             rows[zone]?.valueLabel.stringValue = String(format: "%.1f×", app.sensitivity(for: zone))
@@ -486,7 +486,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
                     .font: NSFont.systemFont(ofSize: 11.5, weight: .semibold),
                     .foregroundColor: Ink.primary
                 ])
-                text.append(NSAttributedString(string: "  · " + action.rawValue, attributes: [
+                text.append(NSAttributedString(string: "  · " + action.displayName, attributes: [
                     .font: NSFont.systemFont(ofSize: 11.5),
                     .foregroundColor: Ink.secondary
                 ]))
@@ -499,20 +499,20 @@ final class SettingsController: NSObject, NSWindowDelegate {
         let granted = AXIsProcessTrusted()
         accessDot?.layer?.backgroundColor = (granted ? NSColor.systemGreen : NSColor.systemOrange).cgColor
         let text = NSMutableAttributedString(
-            string: granted ? "Accesibilidad concedida" : "Falta Accesibilidad",
+            string: granted ? tr("Accesibilidad concedida") : tr("Falta Accesibilidad"),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
                 .foregroundColor: granted ? NSColor.systemGreen : NSColor.systemOrange
             ])
         text.append(NSAttributedString(
-            string: granted ? " — los gestos de medios y escritorios funcionan"
-                            : " — los gestos de medios y escritorios no funcionarán",
+            string: granted ? tr(" — los gestos de medios y escritorios funcionan")
+                            : tr(" — los gestos de medios y escritorios no funcionarán"),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 12),
                 .foregroundColor: Ink.secondary
             ]))
         accessLabel?.attributedStringValue = text
-        accessButton?.title = granted ? "Abrir Ajustes del sistema" : "Permitir control…"
+        accessButton?.title = granted ? tr("Abrir Ajustes del sistema") : tr("Permitir control…")
     }
 
     func setEnabled(_ enabled: Bool) {
@@ -542,9 +542,9 @@ final class SettingsController: NSObject, NSWindowDelegate {
     }
 
     @objc private func changeAction(_ sender: NSPopUpButton) {
-        guard let title = sender.titleOfSelectedItem else { return }
         let zone = Zone.allCases[sender.tag]
-        app.defaults.set(title, forKey: zone.rawValue)
+        let action = Action.allCases[max(0, min(sender.indexOfSelectedItem, Action.allCases.count - 1))]
+        app.defaults.set(action.rawValue, forKey: zone.rawValue)
         reloadControls()
         map.needsDisplay = true
     }

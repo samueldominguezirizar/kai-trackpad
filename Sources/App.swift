@@ -13,6 +13,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
     var blocked = false
     var ready = false
     var settings: SettingsController?
+    var onboarding: Onboarding?
     let hud = HUD()
     var touchFrames = 0
     var inputMonitor: Any?
@@ -49,11 +50,6 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item?.button?.image = NSImage(systemSymbolName: "rectangle.and.hand.point.up.left.fill", accessibilityDescription: "KAI Trackpad")
         start()
-        // Primera vez: pedir Accesibilidad, que es lo único que no se puede conceder solo.
-        if !AXIsProcessTrusted(), !defaults.bool(forKey: "permisoSolicitado") {
-            defaults.set(true, forKey: "permisoSolicitado")
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.requestAccess() }
-        }
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
@@ -65,9 +61,9 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             for (delay, step) in [(1.2, 0), (2.6, 1), (4.0, 2)] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                     switch step {
-                    case 0: self.hud.showLevel(symbol: ["speaker.wave.2.fill"], title: "Volumen", percent: 42, level: 0.42)
-                    case 1: self.hud.showLevel(symbol: ["sun.max.fill"], title: "Brillo", percent: 78, level: 0.78)
-                    default: self.hud.showAction(symbol: ["forward.end.fill"], text: "Siguiente pista")
+                    case 0: self.hud.showLevel(symbol: ["speaker.wave.2.fill"], title: tr("Volumen"), percent: 42, level: 0.42)
+                    case 1: self.hud.showLevel(symbol: ["sun.max.fill"], title: tr("Brillo"), percent: 78, level: 0.78)
+                    default: self.hud.showAction(symbol: ["forward.end.fill"], text: tr("Siguiente pista"))
                     }
                 }
             }
@@ -83,10 +79,13 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             }
         } else if CommandLine.arguments.contains("--ajustes") {
             openSettings()
-        } else if !CommandLine.arguments.contains("--demo"),
-                  defaults.object(forKey: "abrirAjustesAlIniciar") as? Bool ?? true {
-            // Abrir desde Launchpad, Spotlight o el Dock debe mostrar algo.
-            openSettings()
+        } else if !CommandLine.arguments.contains("--demo") {
+            if !defaults.bool(forKey: "onboardingVisto") {
+                showOnboarding()
+            } else if defaults.object(forKey: "abrirAjustesAlIniciar") as? Bool ?? true {
+                // Abrir desde Launchpad, Spotlight o el Dock debe mostrar algo.
+                openSettings()
+            }
         }
     }
 
@@ -125,28 +124,28 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
 
     func updateMenu() {
         let menu = NSMenu()
-        let title = !ready ? "Trackpad no disponible" : paused ? "Gestos en pausa" : "Gestos activos"
+        let title = !ready ? tr("Trackpad no disponible") : paused ? tr("Gestos en pausa") : tr("Gestos activos")
         let state = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         state.isEnabled = false
         menu.addItem(state)
         menu.addItem(.separator())
         for (label, selector) in [
-            ("Configurar gestos…", #selector(openSettings)),
-            (paused ? "Reanudar" : "Pausar", #selector(togglePause))
+            (tr("Configurar gestos…"), #selector(openSettings)),
+            (paused ? tr("Reanudar") : tr("Pausar"), #selector(togglePause))
         ] {
             let entry = NSMenuItem(title: label, action: selector, keyEquivalent: "")
             entry.target = self
             menu.addItem(entry)
         }
 
-        let login = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLoginItem), keyEquivalent: "")
+        let login = NSMenuItem(title: tr("Abrir al iniciar sesión"), action: #selector(toggleLoginItem), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
 
         for (label, selector) in [
-            ("Permitir control de macOS…", #selector(requestAccess)),
-            ("Salir", #selector(quit))
+            (tr("Permitir control de macOS…"), #selector(requestAccess)),
+            (tr("Salir"), #selector(quit))
         ] {
             let entry = NSMenuItem(title: label, action: selector, keyEquivalent: "")
             entry.target = self
@@ -169,7 +168,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
                 defaults.set(false, forKey: "abrirAjustesAlIniciar")
             }
         } catch {
-            hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: "No se pudo cambiar el inicio")
+            hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: tr("No se pudo cambiar el inicio"))
         }
         updateMenu()
     }
@@ -256,7 +255,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
     func adjust(_ action: Action, by delta: Float) {
         if action == .volume {
             guard let level = adjustAudio(delta) else {
-                hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: "La salida de audio no admite ajuste")
+                hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: tr("La salida de audio no admite ajuste"))
                 return
             }
             let percent = Int((level * 100).rounded())
@@ -267,29 +266,29 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             case 34..<67: symbol = ["speaker.wave.2.fill"]
             default: symbol = ["speaker.wave.3.fill"]
             }
-            hud.showLevel(symbol: symbol, title: "Volumen", percent: percent, level: CGFloat(level))
+            hud.showLevel(symbol: symbol, title: tr("Volumen"), percent: percent, level: CGFloat(level))
             return
         }
         let current = screenBrightness()
         let value = min(1, max(0.02, current + delta))
         guard current >= 0, setScreenBrightness(value) else {
-            hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: "Brillo no disponible")
+            hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: tr("Brillo no disponible"))
             return
         }
         let percent = Int((value * 100).rounded())
         hud.showLevel(symbol: value < 0.35 ? ["sun.min.fill"] : ["sun.max.fill"],
-                      title: "Brillo", percent: percent, level: CGFloat(value))
+                      title: tr("Brillo"), percent: percent, level: CGFloat(value))
     }
 
     func perform(_ action: Action, positive: Bool) {
         guard AXIsProcessTrusted() else {
-            hud.showAction(symbol: ["lock.fill"], text: "Activa Accesibilidad para este gesto")
+            hud.showAction(symbol: ["lock.fill"], text: tr("Activa Accesibilidad para este gesto"))
             return
         }
         if action == .spaces {
             let key: CGKeyCode = positive ? 124 : 123
             postShortcut(key, flags: .maskControl)
-            hud.showAction(symbol: ["rectangle.on.rectangle"], text: positive ? "Escritorio siguiente" : "Escritorio anterior")
+            hud.showAction(symbol: ["rectangle.on.rectangle"], text: positive ? tr("Escritorio siguiente") : tr("Escritorio anterior"))
             return
         }
         if action == .desktop {
@@ -297,7 +296,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             let hotkeys = domain?["AppleSymbolicHotKeys"] as? [String: [String: Any]]
             let shortcut = hotkeys?["36"]
             guard shortcut?["enabled"] as? Bool != false else {
-                hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: "Activa el atajo Mostrar escritorio")
+                hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: tr("Activa el atajo Mostrar escritorio"))
                 return
             }
             let value = shortcut?["value"] as? [String: Any]
@@ -305,7 +304,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             let key = keys.flatMap { $0.count == 3 ? CGKeyCode(exactly: $0[1]) : nil } ?? 103
             let flags = keys.flatMap { $0.count == 3 ? UInt64(exactly: $0[2]) : nil } ?? 0
             postShortcut(key, flags: CGEventFlags(rawValue: flags))
-            hud.showAction(symbol: ["rectangle.dashed"], text: "Mostrar escritorio")
+            hud.showAction(symbol: ["rectangle.dashed"], text: tr("Mostrar escritorio"))
             return
         }
         let mediaAction = action == .tracks ? (positive ? Action.next : .previous) : action
@@ -319,11 +318,11 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         }
         switch mediaAction {
         case .next:
-            hud.showAction(symbol: ["forward.end.fill", "forward.fill"], text: "Siguiente pista")
+            hud.showAction(symbol: ["forward.end.fill", "forward.fill"], text: tr("Siguiente pista"))
         case .previous:
-            hud.showAction(symbol: ["backward.end.fill", "backward.fill"], text: "Pista anterior")
+            hud.showAction(symbol: ["backward.end.fill", "backward.fill"], text: tr("Pista anterior"))
         default:
-            hud.showAction(symbol: ["playpause.fill"], text: "Reproducir / Pausar")
+            hud.showAction(symbol: ["playpause.fill"], text: tr("Reproducir / Pausar"))
         }
     }
 
@@ -341,28 +340,28 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         let main = NSMenu()
 
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Acerca de KAI Trackpad",
+        appMenu.addItem(withTitle: tr("Acerca de KAI Trackpad"),
                         action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        let configure = NSMenuItem(title: "Configurar gestos…", action: #selector(openSettings), keyEquivalent: ",")
+        let configure = NSMenuItem(title: tr("Configurar gestos…"), action: #selector(openSettings), keyEquivalent: ",")
         configure.target = self
         appMenu.addItem(configure)
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Ocultar KAI Trackpad", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
-        let hideOthers = NSMenuItem(title: "Ocultar otros", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: tr("Ocultar KAI Trackpad"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let hideOthers = NSMenuItem(title: tr("Ocultar otros"), action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         hideOthers.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(hideOthers)
-        appMenu.addItem(withTitle: "Mostrar todo", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: tr("Mostrar todo"), action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Salir de KAI Trackpad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: tr("Salir de KAI Trackpad"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let appItem = NSMenuItem()
         appItem.submenu = appMenu
         main.addItem(appItem)
 
-        let windowMenu = NSMenu(title: "Ventana")
-        windowMenu.addItem(withTitle: "Minimizar", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "Cerrar", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        let windowItem = NSMenuItem(title: "Ventana", action: nil, keyEquivalent: "")
+        let windowMenu = NSMenu(title: tr("Ventana"))
+        windowMenu.addItem(withTitle: tr("Minimizar"), action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: tr("Cerrar"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let windowItem = NSMenuItem(title: tr("Ventana"), action: nil, keyEquivalent: "")
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
 
@@ -375,6 +374,16 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openSettings()
         return true
+    }
+
+    func showOnboarding() {
+        if let onboarding {
+            onboarding.show()
+            return
+        }
+        let controller = Onboarding(app: self)
+        onboarding = controller
+        controller.show()
     }
 
     @objc func openSettings() {

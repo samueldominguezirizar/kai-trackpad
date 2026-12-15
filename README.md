@@ -6,6 +6,8 @@
 
 <p align="center"><img src="docs/board.webp" width="760" alt="KAI Trackpad design board"></p>
 
+<p align="center"><img src="docs/demo.gif" width="380" alt="The HUD showing volume, brightness and a track change"></p>
+
 ## Gestures
 
 | Where you start | What you do | Result |
@@ -21,11 +23,8 @@ Every zone can be reassigned to any action (or to *None*) and has its own sensit
 
 ## The interface
 
-A small heads-up display appears where you are looking, over the Dock, and disappears as soon as you stop.
+A small heads-up display appears where you are looking, over the Dock, and disappears as soon as you stop. It is a translucent system panel, so it picks up whatever is behind it.
 
-<p align="center">
-  <img src="docs/hud.webp" width="420" alt="HUD for volume, brightness and track changes">
-</p>
 
 The settings window shows a live map of the trackpad: touch it and you see the trail, with the zone that is about to fire highlighted. The row for that gesture flashes in blue at the same time, which makes tuning the sensitivity a two-second job instead of a guessing game.
 
@@ -33,12 +32,24 @@ The settings window shows a live map of the trackpad: touch it and you see the t
 
 ## Requirements
 
-- macOS 13 or later (tested on macOS 27 / Apple silicon).
+- macOS 13 or later, **Apple silicon or Intel**. Releases ship a universal binary.
 - A built-in or Magic Trackpad. Gestures read raw multitouch data, so a mouse will not work.
 - Accessibility permission for the media, spaces and desktop gestures.
-- Xcode command line tools to build it (`xcode-select --install`).
+- Xcode command line tools, only if you build it yourself (`xcode-select --install`).
+
+The interface is in **English and Spanish** and follows the language of your Mac.
 
 ## Install
+
+Download `KAI-Trackpad-1.2.1.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
+
+The app is signed locally, not with a Developer ID, so the first launch is blocked: right-click the app in Finder and choose **Open**, or run
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/KAI Trackpad.app"
+```
+
+To build it yourself instead:
 
 ```sh
 git clone https://github.com/samueldominguezirizar/kai-trackpad.git
@@ -46,7 +57,7 @@ cd kai-trackpad
 ./build.sh          # builds, signs locally and installs to /Applications
 ```
 
-Then open it from Launchpad, Spotlight or the Dock. It lives in the menu bar and opens its settings window the first time.
+Either way it opens a short welcome window the first time: an example gesture and the Accessibility request. After that it lives in the menu bar and opens its settings window when you launch it.
 
 If macOS refuses to open it, because the app is signed locally rather than with a Developer ID, right-click it in Finder and choose **Open** once, or run:
 
@@ -58,7 +69,9 @@ xattr -dr com.apple.quarantine "/Applications/KAI Trackpad.app"
 
 Open **System Settings → Privacy & Security → Accessibility** and enable **KAI Trackpad**. Brightness and volume work without it; tracks, spaces, show desktop and play/pause do not.
 
-> Rebuilding the app with `./build.sh` produces a new signature, and macOS drops the old permission. Remove the entry from the list, add it again, and the gestures come back. The settings window tells you which state you are in with a green or orange dot.
+> Rebuilding the app with `./build.sh` produces a new signature, and macOS drops the old permission. Remove the entry from the list, add it again, and the gestures come back. The settings window and the welcome window tell you which state you are in with a green or orange dot.
+
+Brightness and volume work with no permission at all, so you can try the app before deciding.
 
 ### Uninstall
 
@@ -77,6 +90,7 @@ Quit from the menu bar, then delete `/Applications/KAI Trackpad.app` and remove 
 A single Swift/AppKit app with no dependencies:
 
 - `Sources/Device.c` reads raw contact frames from `MultitouchSupport` and drives the built-in display through `DisplayServices`; volume goes through CoreAudio.
+- `Sources/Localization.swift` holds the English strings; Spanish is the source language and the keys are the same literals the app stores in preferences, so nothing else had to change.
 - `Sources/Model.swift` holds the zone geometry and the pure detection function `Zone.at(x, y, dx, dy, threshold)`.
 - `Sources/HUD.swift`, `Sources/Map.swift` and `Sources/Settings.swift` are the interface.
 - `Sources/App.swift` wires gestures to actions, permissions and the menu bar.
@@ -95,13 +109,12 @@ Fourteen checks over the detection geometry, the thresholds and the action table
 
 - It uses two **private frameworks** (`MultitouchSupport` and `DisplayServices`). That is why it cannot be sandboxed, cannot be distributed on the App Store, and may break with a macOS update.
 - Brightness only controls the **built-in display**.
-- The interface is **Spanish only** for now; the strings are plain literals, so translating it is a small, welcome pull request.
-- The app is signed ad-hoc. There is no notarized binary: you build it, or you trust a release zip and open it once by hand.
+- The interface exists in **English and Spanish only**; adding a language is one file (`Sources/Localization.swift`).
+- The app is signed ad-hoc. There is no notarized binary: you build it, or you trust the release zip and open it once by hand.
 
 ## Roadmap
 
 - Configurable band widths and per-zone on/off switches.
-- English translation.
 - Optional preset that ignores gestures during presentations.
 - Haptic feedback when a discrete action fires.
 - Multi-display brightness.
@@ -126,8 +139,8 @@ cd kai-trackpad
 ./build.sh
 ```
 
-Se instala en `/Applications`, aparece en Launchpad, Spotlight y el Dock, y vive en la barra de menú. Para los gestos de medios y escritorios hay que darle **Accesibilidad** en Ajustes del sistema; cada recompilación invalida ese permiso y hay que volver a autorizarla.
+Se instala en `/Applications`, aparece en Launchpad, Spotlight y el Dock, y vive en la barra de menú. También hay un zip en la última release con binario universal (Apple silicon e Intel). Para los gestos de medios y escritorios hay que darle **Accesibilidad** en Ajustes del sistema; cada recompilación invalida ese permiso y hay que volver a autorizarla. Brillo y volumen funcionan sin permiso.
 
-La interfaz está en español, con un mapa en vivo del trackpad, sensibilidad independiente por zona y un HUD que aparece sobre el Dock mientras se ajusta el nivel.
+La interfaz está en español y en inglés, siguiendo el idioma del Mac, con un mapa en vivo del trackpad, sensibilidad independiente por zona y un HUD que aparece sobre el Dock mientras se ajusta el nivel.
 
 Usa dos frameworks privados de macOS, así que no puede publicarse en la App Store y puede romperse con una actualización del sistema. `./test.sh` ejecuta las pruebas de la geometría de detección.

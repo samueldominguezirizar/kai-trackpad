@@ -82,7 +82,7 @@ final class TrackpadMap: NSView {
         drawLabels(in: size)
 
         if trail.isEmpty {
-            let hint = NSAttributedString(string: "Toca el trackpad para ver la estela", attributes: [
+            let hint = NSAttributedString(string: tr("Toca el trackpad para ver la estela"), attributes: [
                 .font: NSFont.systemFont(ofSize: 11),
                 .foregroundColor: NSColor(white: 1, alpha: 0.13)
             ])

@@ -49,6 +49,9 @@ enum Zone: String, CaseIterable {
 
     var horizontal: Bool { self == .top || self == .bottom }
 
+    /// Nombre visible. El rawValue sigue siendo la clave de UserDefaults.
+    var displayName: String { tr(rawValue) }
+
     var threshold: Float { self == .left || self == .right ? 0.065 : 0.060 }
 
     var isCorner: Bool { self == .desktopCorner || self == .corner }
@@ -66,31 +69,31 @@ enum Zone: String, CaseIterable {
 
     var caption: String {
         switch self {
-        case .left: return "BRILLO"
-        case .right: return "VOLUMEN"
-        case .top: return "PISTAS"
-        case .bottom: return "ESCRITORIOS"
-        case .desktopCorner: return "ESCRITORIO"
-        case .corner: return "PLAY"
+        case .left: return tr("BRILLO")
+        case .right: return tr("VOLUMEN")
+        case .top: return tr("PISTAS")
+        case .bottom: return tr("ESCRITORIOS")
+        case .desktopCorner: return tr("ESCRITORIO")
+        case .corner: return tr("PLAY")
         }
     }
 
     var rowName: String {
         switch self {
-        case .desktopCorner: return "Esquina inferior izq."
-        case .corner: return "Esquina inferior der."
-        default: return rawValue
+        case .desktopCorner: return tr("Esquina inferior izq.")
+        case .corner: return tr("Esquina inferior der.")
+        default: return displayName
         }
     }
 
     var shortName: String {
         switch self {
-        case .left: return "Borde izq."
-        case .right: return "Borde der."
-        case .top: return "Borde sup."
-        case .bottom: return "Borde inf."
-        case .desktopCorner: return "Esquina izq."
-        case .corner: return "Esquina der."
+        case .left: return tr("Borde izq.")
+        case .right: return tr("Borde der.")
+        case .top: return tr("Borde sup.")
+        case .bottom: return tr("Borde inf.")
+        case .desktopCorner: return tr("Esquina izq.")
+        case .corner: return tr("Esquina der.")
         }
     }
 
@@ -123,14 +126,17 @@ enum Action: String, CaseIterable {
 
     var continuous: Bool { self == .volume || self == .brightness }
 
+    /// Nombre visible. El rawValue sigue siendo la clave de UserDefaults.
+    var displayName: String { tr(rawValue) }
+
     var hint: String {
         switch self {
-        case .brightness, .volume: return "Cuánto ajusta el nivel por cada píxel de recorrido."
-        case .tracks: return "Desliza a la izquierda o a la derecha del borde superior."
-        case .spaces: return "Desliza a la izquierda o a la derecha del borde inferior."
-        case .desktop, .play: return "Distancia necesaria para activar la acción."
-        case .next, .previous: return "Distancia necesaria para activar la acción."
-        case .none: return "La zona no hace nada."
+        case .brightness, .volume: return tr("Cuánto ajusta el nivel por cada píxel de recorrido.")
+        case .tracks: return tr("Desliza a la izquierda o a la derecha del borde superior.")
+        case .spaces: return tr("Desliza a la izquierda o a la derecha del borde inferior.")
+        case .desktop, .play: return tr("Distancia necesaria para activar la acción.")
+        case .next, .previous: return tr("Distancia necesaria para activar la acción.")
+        case .none: return tr("La zona no hace nada.")
         }
     }
 }

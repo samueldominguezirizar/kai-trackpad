@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 — 2026-12-15
+
+- Universal binary: the release runs on Apple silicon and Intel Macs.
+- English interface, chosen automatically from the system language; Spanish is still the source language and the translations live in `Sources/Localization.swift`.
+- First-launch welcome window with an example gesture and a button that asks for Accessibility.
+- The demo flag and every HUD text now go through the same translation table.
+- `build.sh` compiles from a clean bundle, so leftovers from earlier builds can no longer break the signature, and it fails loudly if signing is impossible.
+- Demo animation and refreshed English screenshots in the README.
+
 ## 1.2.0 — 2026-12-15
 
 - New design: glass HUD with system material, monospaced values and a capsule level bar; settings window with a live trackpad map and per-zone sensitivity.
