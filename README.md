@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.webp" width="104" alt="KAI Trackpad icon"></p>
+
 # KAI Trackpad
 
 **One-finger edge gestures for the Mac trackpad.** Swipe along an edge and you get brightness, volume, track skipping, spaces, desktop or play/pause — without leaving the keyboard or reaching for a mouse.
