@@ -6,6 +6,8 @@
 
 <p align="center"><img src="docs/board.webp" width="760" alt="KAI Trackpad design board"></p>
 
+<p align="center"><sub>The original design board, drawn in Spanish before the app was translated.</sub></p>
+
 <p align="center"><img src="docs/demo.gif" width="380" alt="The HUD showing volume, brightness and a track change"></p>
 
 ## Gestures
