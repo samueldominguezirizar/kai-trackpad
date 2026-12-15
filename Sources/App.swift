@@ -49,6 +49,11 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item?.button?.image = NSImage(systemSymbolName: "rectangle.and.hand.point.up.left.fill", accessibilityDescription: "KAI Trackpad")
         start()
+        // Primera vez: pedir Accesibilidad, que es lo único que no se puede conceder solo.
+        if !AXIsProcessTrusted(), !defaults.bool(forKey: "permisoSolicitado") {
+            defaults.set(true, forKey: "permisoSolicitado")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.requestAccess() }
+        }
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
