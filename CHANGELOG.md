@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `build.sh` uses a local code-signing certificate when one is available, so the Accessibility permission survives rebuilds instead of being tied to a throwaway ad-hoc hash.
+- `scripts/local-cert.sh` creates that certificate in one command.
+
 ## 1.2.1 — 2026-12-15
 
 - Universal binary: the release runs on Apple silicon and Intel Macs.

@@ -71,7 +71,18 @@ xattr -dr com.apple.quarantine "/Applications/KAI Trackpad.app"
 
 Open **System Settings → Privacy & Security → Accessibility** and enable **KAI Trackpad**. Brightness and volume work without it; tracks, spaces, show desktop and play/pause do not.
 
-> Rebuilding the app with `./build.sh` produces a new signature, and macOS drops the old permission. Remove the entry from the list, add it again, and the gestures come back. The settings window and the welcome window tell you which state you are in with a green or orange dot.
+> Rebuilding the app with `./build.sh` while it is signed ad-hoc produces a new identity, and macOS drops the old permission: remove the entry from the list and add it again. The settings window and the welcome window tell you which state you are in with a green or orange dot.
+
+### If you rebuild often
+
+A local code-signing certificate keeps the identity stable, so the permission survives every rebuild. Create one once (no Apple Developer account needed) and `build.sh` will use it automatically:
+
+```sh
+./scripts/local-cert.sh
+./build.sh
+```
+
+The certificate is self-signed and only valid on this Mac, which is all a personal build needs.
 
 Brightness and volume work with no permission at all, so you can try the app before deciding.
 

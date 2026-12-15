@@ -49,11 +49,20 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 
+# Firma: con un certificado local la identidad no cambia entre compilaciones y
+# macOS conserva el permiso de Accesibilidad; sin él se firma ad-hoc (cdhash nuevo
+# en cada compilación, y el permiso hay que darlo otra vez).
+identity="${KAI_TRACKPAD_IDENTITY:--}"
+if [[ "$identity" == "-" ]] && security find-identity -p codesigning 2>/dev/null | grep -q '"KAI Trackpad Local"'; then
+  identity="KAI Trackpad Local"
+fi
+echo "Firmando con: $identity"
+
 # iCloud/Finder may leave metadata that breaks codesign.
 signed=0
 for attempt in 1 2 3; do
   xattr -cr "$app" 2>/dev/null || true
-  if codesign --force --sign - "$app"; then
+  if codesign --force --sign "$identity" "$app"; then
     codesign --verify --strict "$app"
     signed=1
     break
@@ -66,7 +75,7 @@ if (( install_app )); then
   rm -rf "$dest"
   ditto "$app" "$dest"
   xattr -cr "$dest" 2>/dev/null || true
-  codesign --force --sign - "$dest"
+  codesign --force --sign "$identity" "$dest"
   codesign --verify --strict "$dest"
   echo "Instalada en $dest"
 else
