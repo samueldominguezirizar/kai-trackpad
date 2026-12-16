@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-15
+
+- **Smart media routing.** Play/pause, next and previous now ask `MediaRemote` which app owns the system's Now Playing session — Spotify, Music, YouTube in a browser, Spotifast… — and send the command to that app instead of pressing a blind media key. When nothing is playing the gesture does nothing, so Music or another app is no longer launched by accident.
+- The HUD shows the receiving app's icon and name above the action, so it is clear where the command went.
+- New **Smart media control** switch in the settings window (on by default). Turning it off restores the old system media keys; if `MediaRemote` is unavailable the app falls back to those keys automatically.
+- `Sources/Media.h` / `Sources/Media.m` load `MediaRemote` at runtime; `Sources/NowPlaying.swift` holds the routing. `--diagnostico` now reports whether media routing is available and which app is the current player.
+- 16 tests, including the media command mapping and the Tracks direction.
+
 ## 1.2.2 — 2026-12-15
 
 - English design board, redrawn from the original mockup and corrected against the shipped window (660 × 843).

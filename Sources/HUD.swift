@@ -126,6 +126,7 @@ final class HUD {
         action.isHidden = true
 
         icon.image = Self.symbol(candidates, pointSize: 21)
+        icon.contentTintColor = NSColor(white: 1, alpha: 0.95)
         icon.frame = NSRect(x: 16, y: 12, width: 34, height: 34)
 
         caption.attributedStringValue = NSAttributedString(string: title.uppercased(), attributes: [
@@ -154,20 +155,43 @@ final class HUD {
         scheduleHide(0.9)
     }
 
-    func showAction(symbol candidates: [String], text: String) {
-        apply(size: NSSize(width: 214, height: 52))
+    /// Acción discreta. Con `source` e `icon` se muestra también la app que va a
+    /// recibir el comando (Spotify, Música, YouTube…), para que se entienda a
+    /// quién va dirigido el gesto.
+    func showAction(symbol candidates: [String], text: String, source: String? = nil, icon appIcon: NSImage? = nil) {
+        let hasSource = !(source ?? "").isEmpty
+        apply(size: NSSize(width: hasSource ? 244 : 214, height: hasSource ? 64 : 52))
         bar.isHidden = true
-        caption.isHidden = true
         value.isHidden = true
         action.isHidden = false
+        caption.isHidden = !hasSource
 
-        icon.image = Self.symbol(candidates, pointSize: 20)
-        icon.frame = NSRect(x: 14, y: 9, width: 34, height: 34)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        if let appIcon {
+            icon.image = appIcon
+            icon.contentTintColor = nil
+        } else {
+            icon.image = Self.symbol(candidates, pointSize: hasSource ? 18 : 20)
+            icon.contentTintColor = NSColor(white: 1, alpha: 0.95)
+        }
 
         action.font = .systemFont(ofSize: 15.5, weight: .semibold)
         action.textColor = .white
         action.stringValue = text
-        action.frame = NSRect(x: 56, y: 16, width: 148, height: 20)
+
+        if hasSource {
+            icon.frame = NSRect(x: 16, y: 17, width: 30, height: 30)
+            caption.attributedStringValue = NSAttributedString(string: source!.uppercased(), attributes: [
+                .font: NSFont.systemFont(ofSize: 10, weight: .semibold),
+                .foregroundColor: NSColor(white: 1, alpha: 0.5),
+                .kern: 0.85
+            ])
+            caption.frame = NSRect(x: 58, y: 12, width: 170, height: 12)
+            action.frame = NSRect(x: 56, y: 28, width: 174, height: 20)
+        } else {
+            icon.frame = NSRect(x: 14, y: 9, width: 34, height: 34)
+            action.frame = NSRect(x: 56, y: 16, width: 148, height: 20)
+        }
 
         reveal()
         scheduleHide(0.9)

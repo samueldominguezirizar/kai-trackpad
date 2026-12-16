@@ -64,6 +64,24 @@ if Action.allCases.count == 9 {
     print("✗ nueve acciones")
 }
 
+total += 1
+if Action.play.mediaCommand == 2 && Action.next.mediaCommand == 4 && Action.previous.mediaCommand == 5
+    && Action.tracks.mediaCommand == nil && Action.volume.mediaCommand == nil {
+    print("✓ comandos de medios: play=2, next=4, previous=5; el resto no envía comando")
+} else {
+    failures += 1
+    print("✗ comandos de medios")
+}
+
+total += 1
+if Action.tracks.mediaTarget(positive: true) == .next && Action.tracks.mediaTarget(positive: false) == .previous
+    && Action.play.mediaTarget(positive: true) == .play && Action.next.mediaTarget(positive: false) == .next {
+    print("✓ «Pistas» se resuelve por dirección: derecha = siguiente, izquierda = anterior")
+} else {
+    failures += 1
+    print("✗ resolución de «Pistas»")
+}
+
 print("")
 print(failures == 0 ? "\(total) pruebas correctas" : "\(failures) de \(total) pruebas fallaron")
 exit(failures == 0 ? 0 : 1)

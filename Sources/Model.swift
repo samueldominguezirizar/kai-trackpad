@@ -126,6 +126,23 @@ enum Action: String, CaseIterable {
 
     var continuous: Bool { self == .volume || self == .brightness }
 
+    /// Resuelve las acciones compuestas antes de elegir comando: el borde
+    /// superior («Pistas») dispara siguiente o anterior según la dirección.
+    func mediaTarget(positive: Bool) -> Action {
+        self == .tracks ? (positive ? .next : .previous) : self
+    }
+
+    /// Comando de MediaRemote para las acciones de reproducción (0 reproducir,
+    /// 1 pausar, 2 alternar, 4 siguiente, 5 anterior).
+    var mediaCommand: Int32? {
+        switch self {
+        case .play: return 2
+        case .next: return 4
+        case .previous: return 5
+        default: return nil
+        }
+    }
+
     /// Nombre visible. El rawValue sigue siendo la clave de UserDefaults.
     var displayName: String { tr(rawValue) }
 

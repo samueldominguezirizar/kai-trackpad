@@ -19,11 +19,13 @@ slices=()
 for arch in arm64 x86_64; do
   xcrun clang -target "$arch-apple-macos13.0" -fblocks -Wall -Wextra -Wno-unused-parameter \
     -c Sources/Device.c -o "$app/Contents/Device-$arch.o"
+  xcrun clang -target "$arch-apple-macos13.0" -fobjc-arc -fblocks -Wall -Wextra -Wno-unused-parameter \
+    -c Sources/Media.m -o "$app/Contents/Media-$arch.o"
   xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos13.0" \
-    -import-objc-header Sources/Device.h Sources/*.swift "$app/Contents/Device-$arch.o" \
-    -framework CoreGraphics -framework CoreAudio -o "$app/Contents/KAI-$arch"
+    -import-objc-header Sources/Bridge.h Sources/*.swift "$app/Contents/Device-$arch.o" "$app/Contents/Media-$arch.o" \
+    -framework CoreGraphics -framework CoreAudio -framework Foundation -framework AppKit -o "$app/Contents/KAI-$arch"
   slices+=("$app/Contents/KAI-$arch")
-  rm "$app/Contents/Device-$arch.o"
+  rm "$app/Contents/Device-$arch.o" "$app/Contents/Media-$arch.o"
 done
 xcrun lipo -create -output "$app/Contents/MacOS/KAI Trackpad" "${slices[@]}"
 rm -f "${slices[@]}"
@@ -39,8 +41,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>KAI Trackpad</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>1.2.2</string>
-<key>CFBundleShortVersionString</key><string>1.2.2</string>
+<key>CFBundleVersion</key><string>1.3.0</string>
+<key>CFBundleShortVersionString</key><string>1.3.0</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>

@@ -67,6 +67,9 @@ private let ingles: [String: String] = [
     " — los gestos de medios y escritorios no funcionarán": " — media and spaces gestures will not work",
     "Restablecer valores": "Reset to defaults",
     "Toca el trackpad para ver la estela": "Touch the trackpad to see the trail",
+    "Control inteligente de medios": "Smart media control",
+    "Play, pausa y pistas van a la app que está sonando (Spotify, Música, YouTube…) y no abren otra. Si no hay nada, no se envía nada.":
+        "Play, pause and tracks go to the app that is playing (Spotify, Music, YouTube…) and never open another one. If nothing is playing, nothing is sent.",
 
     // Menú y HUD
     "Acerca de KAI Trackpad": "About KAI Trackpad",
@@ -92,6 +95,7 @@ private let ingles: [String: String] = [
     "Escritorio anterior": "Previous space",
     "Activa el atajo Mostrar escritorio": "Turn on the Show Desktop shortcut",
     "No se pudo cambiar el inicio": "Could not change the login setting",
+    "Nada reproduciendo": "Nothing is playing",
 
     // Primer arranque
     "Bienvenido a KAI Trackpad": "Welcome to KAI Trackpad",

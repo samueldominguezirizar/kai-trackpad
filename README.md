@@ -24,6 +24,10 @@ It is free, MIT-licensed, and built to be read: no account, no telemetry, no dep
 
 Every zone can be reassigned to any action (or to *None*) and has its own sensitivity. Zones never fight each other: the direction of the swipe decides which one wins.
 
+### Smart media routing
+
+Play/pause, next and previous go to whichever app actually owns the system's Now Playing session — Spotify, Music, YouTube in a browser, and so on — instead of pressing a blind media key. The HUD shows the app's icon and name so you can see where the command went, and when nothing is playing the gesture does nothing rather than opening Music by accident. Turn it off under **Smart media control** in the settings window to go back to plain system media keys.
+
 ## The interface
 
 A small heads-up display appears where you are looking, over the Dock, and disappears as soon as you stop. It is a translucent system panel, so it picks up whatever is behind it.
@@ -44,7 +48,7 @@ The interface is in **English and Spanish** and follows the language of your Mac
 
 ## Install
 
-Download `KAI-Trackpad-1.2.2.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
+Download `KAI-Trackpad-1.3.0.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
 
 The app is signed locally, not with a Developer ID, so the first launch is blocked: right-click the app in Finder and choose **Open**, or run
 
@@ -101,9 +105,10 @@ Quit from the menu bar, then delete `/Applications/KAI Trackpad.app` and remove 
 
 ## How it works
 
-A single Swift/AppKit app with no dependencies:
+A single Swift/AppKit app (with a small Objective-C bridge for the private frameworks) and no dependencies:
 
 - `Sources/Device.c` reads raw contact frames from `MultitouchSupport` and drives the built-in display through `DisplayServices`; volume goes through CoreAudio.
+- `Sources/Media.m` and `Sources/Media.h` bridge to `MediaRemote` at runtime: they ask which app owns Now Playing and send commands straight to it. `Sources/NowPlaying.swift` holds that routing and the system-media-key fallback.
 - `Sources/Localization.swift` holds the English strings; Spanish is the source language and the keys are the same literals the app stores in preferences, so nothing else had to change.
 - `Sources/Model.swift` holds the zone geometry and the pure detection function `Zone.at(x, y, dx, dy, threshold)`.
 - `Sources/HUD.swift`, `Sources/Map.swift` and `Sources/Settings.swift` are the interface.
@@ -117,11 +122,11 @@ The detection bands are percentages of the trackpad, not pixels: 4 % on the side
 ./test.sh
 ```
 
-Fourteen checks over the detection geometry, the thresholds and the action table. They need no trackpad and no permissions, and they run on every push in GitHub Actions.
+Sixteen checks over the detection geometry, the thresholds, the action table, the media command mapping and the direction of the Tracks zone. They need no trackpad and no permissions, and they run on every push in GitHub Actions.
 
 ## Limitations, stated plainly
 
-- It uses two **private frameworks** (`MultitouchSupport` and `DisplayServices`). That is why it cannot be sandboxed, cannot be distributed on the App Store, and may break with a macOS update.
+- It uses three **private frameworks** (`MultitouchSupport`, `DisplayServices` and `MediaRemote`). That is why it cannot be sandboxed, cannot be distributed on the App Store, and may break with a macOS update. If `MediaRemote` ever stops working, the media gestures fall back to the system media keys.
 - Brightness only controls the **built-in display**.
 - The interface exists in **English and Spanish only**; adding a language is one file (`Sources/Localization.swift`).
 - The app is signed ad-hoc. There is no notarized binary: you build it, or you trust the release zip and open it once by hand.

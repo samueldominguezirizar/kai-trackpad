@@ -22,6 +22,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         set { defaults.set(newValue, forKey: "paused") }
     }
     private var audio: AudioOutput?
+    lazy var media = MediaRouter(app: self)
 
     /// Reutiliza la salida de audio; solo la reconstruye si el dispositivo cambió.
     private func adjustAudio(_ delta: Float) -> Float? {
@@ -71,12 +72,22 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--diagnostico") {
             let brightness = screenBrightness()
             let audio = AudioOutput().flatMap { $0.level($0.elements[0]) }
-            print("Trackpad=\(ready) Brillo=\(brightness) Volumen=\(audio.map { String($0) } ?? "no disponible") Accesibilidad=\(AXIsProcessTrusted())")
+            print("Trackpad=\(ready) Brillo=\(brightness) Volumen=\(audio.map { String($0) } ?? "no disponible") Accesibilidad=\(AXIsProcessTrusted()) Medios=\(KAI_mediaRemoteAvailable() ? "disponible" : "no disponible")")
             fflush(stdout)
+            KAI_currentPlayer { bundle, name, pid in
+                let client = bundle.map { "\(name ?? $0) (\($0)) pid=\(pid)" } ?? "ninguno"
+                print("Reproductor=\(client)")
+                fflush(stdout)
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                 print("Cuadros con contacto=\(self.touchFrames)")
                 NSApp.terminate(nil)
             }
+        } else if CommandLine.arguments.contains("--probar-medios") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self.media.perform(.play, positive: true)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { NSApp.terminate(nil) }
         } else if CommandLine.arguments.contains("--ajustes") {
             openSettings()
         } else if !CommandLine.arguments.contains("--demo") {
@@ -307,22 +318,9 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             hud.showAction(symbol: ["rectangle.dashed"], text: tr("Mostrar escritorio"))
             return
         }
-        let mediaAction = action == .tracks ? (positive ? Action.next : .previous) : action
-        let mediaKey = mediaAction == .next ? 17 : mediaAction == .previous ? 18 : 16
-        for state in [0xA00, 0xB00] {
-            NSEvent.otherEvent(with: .systemDefined, location: .zero,
-                               modifierFlags: NSEvent.ModifierFlags(rawValue: UInt(state)),
-                               timestamp: 0, windowNumber: 0, context: nil,
-                               subtype: 8, data1: (mediaKey << 16) | state, data2: -1)?
-                .cgEvent?.post(tap: .cghidEventTap)
-        }
-        switch mediaAction {
-        case .next:
-            hud.showAction(symbol: ["forward.end.fill", "forward.fill"], text: tr("Siguiente pista"))
-        case .previous:
-            hud.showAction(symbol: ["backward.end.fill", "backward.fill"], text: tr("Pista anterior"))
-        default:
-            hud.showAction(symbol: ["playpause.fill"], text: tr("Reproducir / Pausar"))
+        if action == .play || action == .next || action == .previous || action == .tracks {
+            media.perform(action, positive: positive)
+            return
         }
     }
 

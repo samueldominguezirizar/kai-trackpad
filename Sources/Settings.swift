@@ -143,6 +143,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
     private var rows: [Zone: ZoneRow] = [:]
     private var legendFields: [Zone: NSTextField] = [:]
     private var enabledSwitch: NSSwitch?
+    private var mediaSwitch: NSSwitch?
     private var accessDot: NSView?
     private var accessLabel: NSTextField?
     private var accessButton: NSButton?
@@ -183,7 +184,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
             stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -16)
         ])
 
-        for view in [header(), mapCard(), gesturesCard(), accessCard(), footerRow()] {
+        for view in [header(), mapCard(), gesturesCard(), mediaCard(), accessCard(), footerRow()] {
             stack.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
@@ -396,6 +397,44 @@ final class SettingsController: NSObject, NSWindowDelegate {
         return card
     }
 
+    private func mediaCard() -> NSView {
+        let card = CardView()
+
+        let toggle = NSSwitch()
+        toggle.target = self
+        toggle.action = #selector(toggleMedia(_:))
+        toggle.setAccessibilityLabel(tr("Control inteligente de medios"))
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(toggle)
+        mediaSwitch = toggle
+
+        let title = NSTextField(labelWithString: tr("Control inteligente de medios"))
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
+        title.textColor = Ink.primary
+        title.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(title)
+
+        let note = NSTextField(wrappingLabelWithString: tr("Play, pausa y pistas van a la app que está sonando (Spotify, Música, YouTube…) y no abren otra. Si no hay nada, no se envía nada."))
+        note.font = .systemFont(ofSize: 11.5)
+        note.textColor = Ink.secondary
+        note.preferredMaxLayoutWidth = 540
+        note.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(note)
+
+        NSLayoutConstraint.activate([
+            title.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            title.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: toggle.leadingAnchor, constant: -12),
+            toggle.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            toggle.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+            note.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            note.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            note.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 5),
+            card.bottomAnchor.constraint(equalTo: note.bottomAnchor, constant: 12)
+        ])
+        return card
+    }
+
     private func accessCard() -> NSView {
         let card = CardView()
 
@@ -475,6 +514,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
 
     func reloadControls() {
         enabledSwitch?.state = app.paused ? .off : .on
+        mediaSwitch?.state = app.media.smart ? .on : .off
         for zone in Zone.allCases {
             let action = app.action(for: zone)
             rows[zone]?.popup.selectItem(at: Action.allCases.firstIndex(of: action) ?? 0)
@@ -541,8 +581,11 @@ final class SettingsController: NSObject, NSWindowDelegate {
         app.setPaused(sender.state != .on)
     }
 
-    @objc private func changeAction(_ sender: NSPopUpButton) {
-        let zone = Zone.allCases[sender.tag]
+    @objc private func toggleMedia(_ sender: NSSwitch) {
+        app.media.smart = sender.state == .on
+    }
+
+    @objc private func changeAction(_ sender: NSPopUpButton) {        let zone = Zone.allCases[sender.tag]
         let action = Action.allCases[max(0, min(sender.indexOfSelectedItem, Action.allCases.count - 1))]
         app.defaults.set(action.rawValue, forKey: zone.rawValue)
         reloadControls()
