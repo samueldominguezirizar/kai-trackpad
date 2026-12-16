@@ -28,6 +28,10 @@ Every zone can be reassigned to any action (or to *None*) and has its own sensit
 
 Play/pause, next and previous go to whichever app actually owns the system's Now Playing session — Spotify, Music, YouTube in a browser, and so on — instead of pressing a blind media key. The HUD shows the app's icon and name so you can see where the command went, and when nothing is playing the gesture does nothing rather than opening Music by accident. Turn it off under **Smart media control** in the settings window to go back to plain system media keys.
 
+### Update notices
+
+Once a day the app reads the public GitHub release feed for this repository. When a newer version exists it shows **Update available** in the menu and in the settings window, with a button that opens the release, and posts one local notification per version. That version check is the app's only network request: no account, no identifiers, no telemetry. You can turn it off under **Updates** in the settings window, or run **Check for updates…** from the menu at any time. Downloads and installs stay manual.
+
 ## The interface
 
 A small heads-up display appears where you are looking, over the Dock, and disappears as soon as you stop. It is a translucent system panel, so it picks up whatever is behind it.
@@ -48,7 +52,7 @@ The interface is in **English and Spanish** and follows the language of your Mac
 
 ## Install
 
-Download `KAI-Trackpad-1.3.0.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
+Download `KAI-Trackpad-1.3.1.zip` from the [latest release](https://github.com/samueldominguezirizar/kai-trackpad/releases/latest), unzip it and drag `KAI Trackpad.app` into `/Applications`.
 
 The app is signed locally, not with a Developer ID, so the first launch is blocked: right-click the app in Finder and choose **Open**, or run
 
@@ -109,10 +113,11 @@ A single Swift/AppKit app (with a small Objective-C bridge for the private frame
 
 - `Sources/Device.c` reads raw contact frames from `MultitouchSupport` and drives the built-in display through `DisplayServices`; volume goes through CoreAudio.
 - `Sources/Media.m` and `Sources/Media.h` bridge to `MediaRemote` at runtime: they ask which app owns Now Playing and send commands straight to it. `Sources/NowPlaying.swift` holds that routing and the system-media-key fallback.
+- `Sources/Version.swift` compares semantic versions; `Sources/Updates.swift` checks the GitHub release feed and shows the notices.
 - `Sources/Localization.swift` holds the English strings; Spanish is the source language and the keys are the same literals the app stores in preferences, so nothing else had to change.
-- `Sources/Model.swift` holds the zone geometry and the pure detection function `Zone.at(x, y, dx, dy, threshold)`.
+- `Sources/Model.swift` holds the zone geometry and the pure detection function `Zone.at(x, y, dx, dy, threshold)`, plus the media command mapping.
 - `Sources/HUD.swift`, `Sources/Map.swift` and `Sources/Settings.swift` are the interface.
-- `Sources/App.swift` wires gestures to actions, permissions and the menu bar.
+- `Sources/App.swift` wires gestures to actions, permissions, updates and the menu bar.
 
 The detection bands are percentages of the trackpad, not pixels: 4 % on the sides, 7 % on the top and bottom edges, and 7 % per axis in the bottom corners. A gesture fires once the finger has travelled about 6 % of the surface in the expected direction.
 
@@ -122,7 +127,7 @@ The detection bands are percentages of the trackpad, not pixels: 4 % on the side
 ./test.sh
 ```
 
-Sixteen checks over the detection geometry, the thresholds, the action table, the media command mapping and the direction of the Tracks zone. They need no trackpad and no permissions, and they run on every push in GitHub Actions.
+Seventeen checks over the detection geometry, the thresholds, the action table, the media command mapping, the direction of the Tracks zone and version comparison. They need no trackpad and no permissions, and they run on every push in GitHub Actions.
 
 ## Limitations, stated plainly
 

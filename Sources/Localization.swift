@@ -71,6 +71,19 @@ private let ingles: [String: String] = [
     "Play, pausa y pistas van a la app que está sonando (Spotify, Música, YouTube…) y no abren otra. Si no hay nada, no se envía nada.":
         "Play, pause and tracks go to the app that is playing (Spotify, Music, YouTube…) and never open another one. If nothing is playing, nothing is sent.",
 
+    // Actualizaciones
+    "Actualizaciones": "Updates",
+    "Avisarme cuando haya una versión nueva": "Tell me when a new version is available",
+    "Actualización disponible": "Update available",
+    "Buscar actualizaciones…": "Check for updates…",
+    "Buscar ahora": "Check now",
+    "Descargar": "Download",
+    "Buscando actualizaciones…": "Checking for updates…",
+    "Sin comprobar todavía": "Not checked yet",
+    "Estás al día": "You are up to date",
+    "Hay una versión nueva de KAI Trackpad. Pulsa para ver los cambios y descargarla.":
+        "A new version of KAI Trackpad is available. Click to see the changes and download it.",
+
     // Menú y HUD
     "Acerca de KAI Trackpad": "About KAI Trackpad",
     "Configurar gestos…": "Configure gestures…",

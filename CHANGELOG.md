@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1 — 2026-12-15
+
+- **Update notices.** Once a day the app reads the public GitHub release feed and, when a newer version exists, shows it in the menu bar menu and in a new **Updates** card in Settings, with a button that opens the release. One local notification per version, clicking it opens the release too.
+- That version check is the only network request; it can be turned off with the switch in the Updates card, and **Check for updates…** in the menu runs it on demand.
+- `--comprobar-actualizaciones` prints the current version, the latest release found and whether an update is available.
+- `Sources/Version.swift` compares versions (`v` prefix and suffixes handled); `Sources/Updates.swift` holds the check and the notification.
+- 17 tests, including version comparison.
+
 ## 1.3.0 — 2026-12-15
 
 - **Smart media routing.** Play/pause, next and previous now ask `MediaRemote` which app owns the system's Now Playing session — Spotify, Music, YouTube in a browser, Spotifast… — and send the command to that app instead of pressing a blind media key. When nothing is playing the gesture does nothing, so Music or another app is no longer launched by accident.

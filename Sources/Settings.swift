@@ -144,6 +144,9 @@ final class SettingsController: NSObject, NSWindowDelegate {
     private var legendFields: [Zone: NSTextField] = [:]
     private var enabledSwitch: NSSwitch?
     private var mediaSwitch: NSSwitch?
+    private var updatesSwitch: NSSwitch?
+    private var updatesLabel: NSTextField?
+    private var updatesButton: NSButton?
     private var accessDot: NSView?
     private var accessLabel: NSTextField?
     private var accessButton: NSButton?
@@ -184,7 +187,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
             stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -16)
         ])
 
-        for view in [header(), mapCard(), gesturesCard(), mediaCard(), accessCard(), footerRow()] {
+        for view in [header(), mapCard(), gesturesCard(), mediaCard(), updatesCard(), accessCard(), footerRow()] {
             stack.addArrangedSubview(view)
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
@@ -435,6 +438,58 @@ final class SettingsController: NSObject, NSWindowDelegate {
         return card
     }
 
+    private func updatesCard() -> NSView {
+        let card = CardView()
+
+        let toggle = NSSwitch()
+        toggle.target = self
+        toggle.action = #selector(toggleUpdates(_:))
+        toggle.setAccessibilityLabel(tr("Avisarme cuando haya una versión nueva"))
+        toggle.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(toggle)
+        updatesSwitch = toggle
+
+        let title = NSTextField(labelWithString: tr("Actualizaciones"))
+        title.font = .systemFont(ofSize: 13, weight: .semibold)
+        title.textColor = Ink.primary
+        title.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(title)
+
+        let status = NSTextField(labelWithString: "")
+        status.font = .systemFont(ofSize: 11.5)
+        status.textColor = Ink.secondary
+        status.lineBreakMode = .byTruncatingTail
+        status.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(status)
+        updatesLabel = status
+
+        let button = NSButton(title: tr("Buscar ahora"), target: self, action: #selector(checkUpdates(_:)))
+        button.bezelStyle = .rounded
+        button.controlSize = .small
+        button.font = .systemFont(ofSize: 12)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(button)
+        updatesButton = button
+
+        NSLayoutConstraint.activate([
+            title.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            title.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: toggle.leadingAnchor, constant: -12),
+            toggle.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            toggle.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+
+            status.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+            status.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 8),
+            status.trailingAnchor.constraint(lessThanOrEqualTo: button.leadingAnchor, constant: -12),
+
+            button.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            button.centerYAnchor.constraint(equalTo: status.centerYAnchor),
+            card.bottomAnchor.constraint(equalTo: status.bottomAnchor, constant: 12),
+            card.bottomAnchor.constraint(greaterThanOrEqualTo: button.bottomAnchor, constant: 8)
+        ])
+        return card
+    }
+
     private func accessCard() -> NSView {
         let card = CardView()
 
@@ -508,6 +563,7 @@ final class SettingsController: NSObject, NSWindowDelegate {
     func refresh() {
         reloadControls()
         refreshAccess()
+        refreshUpdates()
         map.needsDisplay = true
         startTimer()
     }
@@ -555,6 +611,24 @@ final class SettingsController: NSObject, NSWindowDelegate {
         accessButton?.title = granted ? tr("Abrir Ajustes del sistema") : tr("Permitir control…")
     }
 
+    func refreshUpdates() {
+        updatesSwitch?.state = app.updates.enabled ? .on : .off
+        updatesButton?.isEnabled = true
+        if let update = app.updates.available {
+            updatesLabel?.stringValue = tr("Actualización disponible") + ": " + update.version
+            updatesLabel?.textColor = Ink.accent
+            updatesButton?.title = tr("Descargar")
+        } else if app.defaults.object(forKey: "ultimaComprobacion") as? Date == nil {
+            updatesLabel?.stringValue = tr("Sin comprobar todavía")
+            updatesLabel?.textColor = Ink.secondary
+            updatesButton?.title = tr("Buscar ahora")
+        } else {
+            updatesLabel?.stringValue = tr("Estás al día") + " · v" + app.updates.currentVersion
+            updatesLabel?.textColor = Ink.secondary
+            updatesButton?.title = tr("Buscar ahora")
+        }
+    }
+
     func setEnabled(_ enabled: Bool) {
         enabledSwitch?.state = enabled ? .on : .off
     }
@@ -585,7 +659,24 @@ final class SettingsController: NSObject, NSWindowDelegate {
         app.media.smart = sender.state == .on
     }
 
-    @objc private func changeAction(_ sender: NSPopUpButton) {        let zone = Zone.allCases[sender.tag]
+    @objc private func toggleUpdates(_ sender: NSSwitch) {
+        app.updates.enabled = sender.state == .on
+        if app.updates.enabled { app.updates.check(force: false, notify: true) }
+    }
+
+    @objc private func checkUpdates(_ sender: NSButton) {
+        if let update = app.updates.available {
+            app.updates.open(update)
+            return
+        }
+        updatesLabel?.stringValue = tr("Buscando actualizaciones…")
+        updatesLabel?.textColor = Ink.secondary
+        updatesButton?.isEnabled = false
+        app.updates.check(force: true) { [weak self] _ in self?.refreshUpdates() }
+    }
+
+    @objc private func changeAction(_ sender: NSPopUpButton) {
+        let zone = Zone.allCases[sender.tag]
         let action = Action.allCases[max(0, min(sender.indexOfSelectedItem, Action.allCases.count - 1))]
         app.defaults.set(action.rawValue, forKey: zone.rawValue)
         reloadControls()

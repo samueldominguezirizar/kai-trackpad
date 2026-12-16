@@ -23,6 +23,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
     }
     private var audio: AudioOutput?
     lazy var media = MediaRouter(app: self)
+    lazy var updates = UpdateChecker(app: self)
 
     /// Reutiliza la salida de audio; solo la reconstruye si el dispositivo cambió.
     private func adjustAudio(_ delta: Float) -> Float? {
@@ -51,6 +52,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item?.button?.image = NSImage(systemSymbolName: "rectangle.and.hand.point.up.left.fill", accessibilityDescription: "KAI Trackpad")
         start()
+        updates.start()
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
@@ -88,6 +90,17 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
                 self.media.perform(.play, positive: true)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { NSApp.terminate(nil) }
+        } else if CommandLine.arguments.contains("--comprobar-actualizaciones") {
+            updates.check(force: true, notify: false) { update in
+                let latest = self.updates.latestVersion ?? "desconocida"
+                if let update {
+                    print("Actualización=\(update.version) (actual \(self.updates.currentVersion), última \(latest)) \(update.url.absoluteString)")
+                } else {
+                    print("Actualización=ninguna (actual \(self.updates.currentVersion), última \(latest))")
+                }
+                fflush(stdout)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { NSApp.terminate(nil) }
         } else if CommandLine.arguments.contains("--ajustes") {
             openSettings()
         } else if !CommandLine.arguments.contains("--demo") {
@@ -154,6 +167,18 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
 
+        if let update = updates.available {
+            let entry = NSMenuItem(title: tr("Actualización disponible") + ": " + update.version,
+                                   action: #selector(openUpdate), keyEquivalent: "")
+            entry.target = self
+            menu.addItem(entry)
+        }
+        let checkUpdates = NSMenuItem(title: tr("Buscar actualizaciones…"),
+                                      action: #selector(checkForUpdates), keyEquivalent: "")
+        checkUpdates.target = self
+        menu.addItem(checkUpdates)
+        menu.addItem(.separator())
+
         for (label, selector) in [
             (tr("Permitir control de macOS…"), #selector(requestAccess)),
             (tr("Salir"), #selector(quit))
@@ -182,6 +207,14 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
             hud.showAction(symbol: ["exclamationmark.triangle.fill"], text: tr("No se pudo cambiar el inicio"))
         }
         updateMenu()
+    }
+
+    @objc func checkForUpdates() {
+        updates.check(force: true) { [weak self] _ in self?.settings?.refreshUpdates() }
+    }
+
+    @objc func openUpdate() {
+        if let update = updates.available { updates.open(update) }
     }
 
     @objc func togglePause() {

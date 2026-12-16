@@ -82,6 +82,16 @@ if Action.tracks.mediaTarget(positive: true) == .next && Action.tracks.mediaTarg
     print("✗ resolución de «Pistas»")
 }
 
+total += 1
+if Version("v1.3.1") > Version("1.3.0") && Version("1.4") > Version("1.3.9")
+    && !(Version("1.3.0") > Version("1.3.0")) && Version("2.0.0") > Version("1.9.9")
+    && Version("1.3.1-beta") == Version("1.3.1") {
+    print("✓ comparación de versiones: 1.3.1 > 1.3.0, 1.4 > 1.3.9, prefijo v y sufijos ignorados")
+} else {
+    failures += 1
+    print("✗ comparación de versiones")
+}
+
 print("")
 print(failures == 0 ? "\(total) pruebas correctas" : "\(failures) de \(total) pruebas fallaron")
 exit(failures == 0 ? 0 : 1)
